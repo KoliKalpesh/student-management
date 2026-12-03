@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Student Management System</title>
+<style>
+:root{--ink:#172554;--sub:#5d6b69;--bg:#eef2ff;--card:#fff;--line:#d5dfdc;--main:#4f46e5;--main-d:#3730a3;--ok:#1b7a3d;--okbg:#dff3e5;--bad:#b3261e;--badbg:#fbe3e1;--warn:#8a5a00;--warnbg:#fdf0cf}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
+button,input,select,textarea{font:inherit}
+header{background:linear-gradient(120deg,#1d4ed8,#7c3aed);color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+header h1{margin:0;font-size:20px}
+nav{display:flex;gap:6px;flex-wrap:wrap;padding:10px 14px;max-width:900px;margin:0 auto}
+nav button,.hb{background:transparent;color:var(--main);border:1px solid var(--main);padding:6px 14px;border-radius:6px;cursor:pointer}
+nav button.on,nav button:hover{background:var(--main);color:#fff}
+.hb{color:#fff;border-color:rgba(255,255,255,.6)}
+main{max-width:900px;margin:10px auto 30px;padding:0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px;margin-bottom:16px}
+h2{margin:0 0 12px;font-size:18px}
+label{display:block;font-size:14px;color:var(--sub);margin:10px 0 4px}
+input,select,textarea{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink)}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--main);outline-offset:1px}
+.btn{background:var(--main);color:#fff;border:none;padding:9px 18px;border-radius:6px;cursor:pointer;margin-top:12px}
+.btn:hover{background:var(--main-d)}
+.btn.alt{background:#fff;color:var(--main);border:1px solid var(--main)}
+.btn.sm{padding:5px 10px;margin:0;font-size:13px}
+.btn.del{background:#fff;color:var(--bad);border:1px solid var(--bad)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.row:first-child{border-top:none}
+.tog{min-width:90px;border:none;border-radius:6px;padding:6px 10px;cursor:pointer}
+.tog.p{background:var(--okbg);color:var(--ok)}.tog.a{background:var(--badbg);color:var(--bad)}
+.bar{display:flex;gap:10px;flex-wrap:wrap}.bar>*{flex:1;min-width:140px}
+.wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 6px;border-top:1px solid var(--line);text-align:left}
+th{border-top:none;color:var(--sub);font-weight:400;font-size:13px}
+.tag{padding:2px 9px;border-radius:6px;font-size:13px}
+.good{background:var(--okbg);color:var(--ok)}.low{background:var(--badbg);color:var(--bad)}.mid{background:var(--warnbg);color:var(--warn)}
+.msg{font-size:14px;margin-top:10px;min-height:20px}.err{color:var(--bad)}.okm{color:var(--ok)}
+.hide{display:none}.sub{color:var(--sub);font-size:13px}
+.mini{display:flex;gap:8px;flex-wrap:wrap}.mini input,.mini select{flex:1;min-width:130px}.mini .btn{margin-top:0}
+.login{max-width:400px;margin:40px auto}
+.idc{display:inline-block;border:2px solid var(--main);border-radius:10px;padding:12px 16px;text-align:center;background:#fff;color:#111}
+.idc svg{max-width:200px;display:block;margin:6px auto 0}
+.qrb{display:flex;justify-content:center;background:#fff;padding:4px}
+.meter{height:10px;background:var(--line);border-radius:5px;overflow:hidden;min-width:120px;flex:1}
+.meter i{display:block;height:100%;background:var(--main)}
+.otp{background:var(--warnbg);color:var(--warn);padding:8px 10px;border-radius:6px;font-size:14px;margin-top:10px}
+.footer{text-align:center;padding:20px;color:#64748b;font-size:14px}
+#cam{max-width:320px;margin-top:10px}
+@media print{header,nav,.np,.footer{display:none!important}body{background:#fff}.card{border:none}}
+</style>
+</head>
+<body>
+<div id="auth" class="login card"></div>
+<div id="app" class="hide">
+  <header><h1>Student Management System</h1><div><span id="who" style="font-size:13px"></span> <button class="hb" data-a="refresh">Refresh</button> <button class="hb" data-a="logout">Log out</button></div></header>
+  <nav id="nav"></nav><main id="view"></main>
+</div>
+<div class="footer">Student Management System | Science Exhibition Project</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.11.6/JsBarcode.all.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script>
+/* ============ SETTINGS ============ */
+const SMS_URL="";            // empty = demo mode, the OTP shows on screen. For real SMS, point this to a server that sends it.
+const START="08:00",END="12:00";   // arrival after 08:00 is Late. School disperses at 12:00.
+const EX=["First Unit","First Semester","Second Unit","Second Semester"];
+const SUBJ=["Physics","Chemistry","Maths","Biology","Information Technology","English"];
+
+/* ============ helpers ============ */
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fd=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const td=()=>fd(new Date());
+const hm=()=>new Date().toTimeString().slice(0,5);
+const pd=s=>{const a=s.split("-");return new Date(+a[0],+a[1]-1,+a[2])};
+const rnd=n=>String(Math.floor(Math.random()*10**n)).padStart(n,"0");
+const ph=v=>String(v).replace(/\D/g,"");
+/* SHA-256 written in plain JS so passwords also work on phones over http */
+function H(s){
+  s=unescape(encodeURIComponent(s));
+  const rr=(v,a)=>(v>>>a)|(v<<(32-a)),mp=Math.pow,mw=mp(2,32);let res="";const w=[],bl=s.length*8;
+  let h=[],k=[],pc=0;const comp={};
+  for(let c=2;pc<64;c++)if(!comp[c]){for(let i=0;i<313;i+=c)comp[i]=c;h[pc]=(mp(c,.5)*mw)|0;k[pc++]=(mp(c,1/3)*mw)|0}
+  s+="\x80";while(s.length%64-56)s+="\x00";
+  for(let i=0;i<s.length;i++)w[i>>2]|=s.charCodeAt(i)<<((3-i)%4)*8;
+  w[w.length]=(bl/mw)|0;w[w.length]=bl;
+  for(let j=0;j<w.length;){const x=w.slice(j,j+=16),old=h;h=h.slice(0,8);
+    for(let i=0;i<64;i++){const w15=x[i-15],w2=x[i-2],a=h[0],e=h[4];
+      const t1=h[7]+(rr(e,6)^rr(e,11)^rr(e,25))+((e&h[5])^(~e&h[6]))+k[i]+(x[i]=i<16?x[i]:(x[i-16]+(rr(w15,7)^rr(w15,18)^(w15>>>3))+x[i-7]+(rr(w2,17)^rr(w2,19)^(w2>>>10))|0));
+      const t2=(rr(a,2)^rr(a,13)^rr(a,22))+((a&h[1])^(a&h[2])^(h[1]&h[2]));
+      h=[(t1+t2)|0].concat(h);h[4]=(h[4]+t1)|0}
+    for(let i=0;i<8;i++)h[i]=(h[i]+old[i])|0}
+  for(let i=0;i<8;i++)for(let j=3;j+1;j--){const b=(h[i]>>(j*8))&255;res+=(b<16?"0":"")+b.toString(16)}
+  return res}
+
+/* ============ shared data (kept on the server, so every device sees the same data) ============ */
+const empty=()=>({insts:[],admins:[],teachers:[],st:[],mk:[],att:{},ta:{},as:[],nt:[]});
+let D=empty(),VER=-1,dirty=false,NET=false,RP=null,LOCK=Promise.resolve();
+async function pull(force){try{const r=await fetch("/api/data?v="+(force?-1:VER),{cache:"no-store"});const j=await r.json();NET=false;if(j.same)return false;D=Object.assign(empty(),j.data||{});VER=j.v;return true}catch(e){NET=true;return false}}
+async function push(){const r=await fetch("/api/data",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(D)});const j=await r.json();VER=j.v;dirty=false}
+const save=()=>{dirty=true};
+const tx=f=>LOCK=LOCK.then(async()=>{await pull();await f();if(dirty)await push()}).catch(e=>{console.error(e);alert("Could not save to the server. Make sure server.js is running.")});
+
+let S={},cur={},LR="admin",LI=localStorage.getItem("sms_li")||"",AM="login",OTP=null,qs=null,last="",lastT=0;
+const mine=()=>D.st.filter(s=>s.i==S.i);
+const cls=()=>[...new Set(mine().map(s=>s.cls).concat(D.teachers.filter(t=>t.i==S.i).map(t=>t.cls)))].sort();
+const stuK=k=>D.st.find(s=>s.k==k);
+const me=()=>stuK(S.k);
+const tcur=()=>D.teachers.find(t=>t.i==S.i&&t.id==S.id);
+const inm=i=>(D.insts.find(x=>x.id==i)||{}).name||"";
+const opts=(a,sel)=>a.map(x=>`<option ${x==sel?"selected":""}>${esc(x)}</option>`).join("");
+const say=(id,t,ok)=>{const e=$(id);if(e){e.className="msg "+(ok?"okm":"err");e.textContent=t}};
+const mean=a=>{a=a.filter(x=>x!==null&&x!==undefined);return a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):null};
+function notify(to,m,o){o=o||{};D.nt.unshift({id:Date.now()+""+rnd(3),i:S.i,to,m,t:new Date().toLocaleString(),from:o.from||"System",fid:o.from?S.id:"",sys:o.sys===undefined?!o.from:o.sys});D.nt=D.nt.slice(0,500);save()}
+
+/* ============ attendance maths (daily / weekly / monthly) ============ */
+function range(per,ref){const d=pd(ref);let a,b;
+  if(per=="daily")a=b=d;
+  else if(per=="weekly"){a=new Date(d);a.setDate(d.getDate()-(d.getDay()+6)%7);b=new Date(a);b.setDate(a.getDate()+6)}
+  else{a=new Date(d.getFullYear(),d.getMonth(),1);b=new Date(d.getFullYear(),d.getMonth()+1,0)}
+  const out=[];for(let x=new Date(a);x<=b;x.setDate(x.getDate()+1)){const s=fd(x);if(s<=td()&&x.getDay()!=0)out.push(s)}return out}
+const plabel=(per,ref)=>per=="daily"?ref:per=="weekly"?"week of "+fd((()=>{const d=pd(ref);d.setDate(d.getDate()-(d.getDay()+6)%7);return d})()):ref.slice(0,7);
+function stat(e,d){if(e&&e.p)return e.l?"Late":"Present";return d<td()||hm()>START?"Absent":"Not yet"}
+function sum(get,per,ref){let P=0,L=0,A=0;const rows=[];
+  for(const d of range(per,ref)){const e=get(d),st=stat(e,d);if(st=="Present")P++;else if(st=="Late")L++;else if(st=="Absent")A++;rows.push({d,st,t:e&&e.p?e.t:""})}
+  const n=P+L+A;return {P,L,A,rows,pct:n?Math.round((P+L)/n*100):null}}
+const sS=(s,per,ref)=>sum(d=>(D.att[d]||{})[s.k],per,ref);
+const sT=(t,per,ref)=>sum(d=>(D.ta[d]||{})[t.i+":"+t.id],per,ref);
+const pct=s=>sS(s,"monthly",td()).pct;
+const exAvg=(s,e)=>mean(D.mk.filter(m=>m.k==s.k&&m.ex==e).map(m=>m.sc));
+const avg=s=>mean(EX.map(e=>exAvg(s,e)));
+const tag=(v,lim)=>v===null||v===undefined?'<span class="tag mid">No data</span>':`<span class="tag ${v>=lim?"good":"low"}">${v}%</span>`;
+const meter=v=>`<div class="meter"><i style="width:${v||0}%"></i></div>`;
+function arrive(s,m,by){const d=td(),t=hm();
+  if(t>=END)return [0,"School dispersed at "+END+". Arrival cannot be marked now."];
+  D.att[d]=D.att[d]||{};if(D.att[d][s.k]&&D.att[d][s.k].p)return [1,s.name+" is already marked present."];
+  const l=t>START?1:0;D.att[d][s.k]={p:1,t,m,b:by||s.k,l};
+  notify(["s:"+s.k,"p:"+s.k,"ct:"+s.cls],l?s.name+" arrived late at "+t:s.name+" reached school at "+t);save();
+  return [1,s.name+" marked "+(l?"LATE":"present")+" at "+t+" ("+m+")."]}
+function drawCodes(){
+  document.querySelectorAll("[data-qr]").forEach(e=>{e.innerHTML="";try{new QRCode(e,{text:e.dataset.qr,width:120,height:120})}catch(x){e.textContent=e.dataset.qr}});
+  document.querySelectorAll("svg[data-bc]").forEach(e=>{try{JsBarcode(e,e.dataset.bc,{format:"CODE128",height:40,displayValue:false,margin:0})}catch(x){}});}
+const idCard=s=>`<div class="idc"><b>${esc(s.name)}</b><div class="sub" style="color:#444">${esc(inm(s.i))} · Class ${esc(s.cls)}</div><div class="qrb" data-qr="${esc(s.reg)}"></div><svg data-bc="${esc(s.reg)}"></svg><small>Reg. no. ${esc(s.reg)}</small></div>`;
+
+/* ============ OTP ============ */
+function sendOtp(phone,extra){OTP=Object.assign({phone,code:rnd(6),exp:Date.now()+300000},extra);
+  if(SMS_URL)fetch(SMS_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({phone,message:"Your Student Management System OTP is "+OTP.code})}).catch(()=>{})}
+const otpBox=()=>SMS_URL?`<p class="sub">An OTP was sent by SMS to ${esc(OTP.phone)}.</p>`:`<div class="otp">Demo mode (no SMS service connected). OTP for ${esc(OTP.phone)}: <b>${OTP.code}</b></div>`;
+const otpOk=v=>OTP&&Date.now()<OTP.exp&&v.trim()==OTP.code;
+
+/* ============ fingerprint and camera (to be improved later) ============ */
+const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
+const unb=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function fpReg(){const s=me();
+  try{const c=await navigator.credentials.create({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),rp:{name:"Student Management System"},user:{id:new TextEncoder().encode(s.k),name:s.reg,displayName:s.name},pubKeyCredParams:[{type:"public-key",alg:-7},{type:"public-key",alg:-257}],authenticatorSelection:{authenticatorAttachment:"platform",userVerification:"required"},timeout:60000}});
+    s.cred=b64(c.rawId);save();render();say("fpm","Fingerprint registered.",1)}
+  catch(e){say("fpm","Could not register: "+e.name+". Needs https or localhost and a device with a fingerprint lock.",0)}}
+async function fpVerify(){const s=me();
+  try{await navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),allowCredentials:[{type:"public-key",id:unb(s.cred)}],userVerification:"required",timeout:60000}});
+    const r=arrive(s,"fingerprint");render();say("fpm",r[1],r[0])}
+  catch(e){say("fpm","Fingerprint not verified: "+e.name,0)}}
+function camOn(){if(!window.Html5Qrcode){say("scm","Scanner library did not load. Check your internet.",0);return}
+  camOff();qs=new Html5Qrcode("cam");qs.start({facingMode:"environment"},{fps:10,qrbox:200},t=>scanReg(t),()=>{}).catch(e=>say("scm","Camera unavailable: "+e,0))}
+function camOff(){if(qs){try{qs.stop().catch(()=>{})}catch(e){}qs=null}}
+function scanReg(t){t=String(t).trim();if(!t||(t==last&&Date.now()-lastT<4000))return;last=t;lastT=Date.now();
+  tx(async()=>{const m=t.match(/REG\d+/i),L=mine(),s=L.find(x=>x.reg.toUpperCase()==t.toUpperCase())||(m&&L.find(x=>x.reg.toUpperCase()==m[0].toUpperCase()));
+    if(!s){say("scm","Invalid QR code: "+t,0);return}
+    const r=arrive(s,"QR",S.id);say("scm",r[1],r[0]);if(r[0]){cur[s.k]=1;const b=document.querySelector('.tog[data-k="'+CSS.escape(s.k)+'"]');if(b){b.textContent="Present";b.className="tog p"}msum()}})}
+
+/* ============ views ============ */
+const TABS={admin:[["notices","Notices"],["tea","Teachers"],["prog","Progress"],["att","Attendance"],["adm","Admins"]],
+ teacher:[["att","Attendance"],["rep","Report"],["stu","Students"],["marks","Marks"],["prog","Progress"],["work","Assignments"],["notices","Notices"]],
+ student:[["home","Home"],["prog","Progress"],["att","Attendance"],["work","Assignments"],["notices","Notices"]],
+ parent:[["home","Child"],["prog","Progress"],["att","Attendance"],["work","Assignments"],["notices","Notices"]]};
+const tabs=()=>{const t=TABS[S.r].slice();if(S.r=="admin"&&S.main)t.push(["inst","Institutions"]);return t};
+const V={},LIST={};
+const searchBar=withCls=>`<div class="bar"><input id="q" data-l="1" placeholder="Search by name or ID" value="${esc(S.q||"")}">${withCls?`<select id="fc" data-l="1"><option value="">All classes</option>${cls().map(c=>`<option ${c==S.fc?"selected":""}>${esc(c)}</option>`).join("")}</select>`:""}</div>`;
+const match=(s,q)=>!q||(s.name+" "+(s.reg||s.id)).toLowerCase().includes(q.toLowerCase());
+const perBar=()=>`<div class="bar np"><div><label>View</label><select id="per" data-c="setPer">${["daily","weekly","monthly"].map(p=>`<option ${p==(S.per||"daily")?"selected":""}>${p}</option>`).join("")}</select></div><div><label>Date</label><input id="pdt" type="date" value="${S.pd||td()}" data-c="setPer"></div></div>`;
+function peopleRep(title,fh,list,sf,per,ref){const dl=per=="daily";
+  const rows=list.map(x=>{const r=sf(x.o,per,ref),f=r.rows[0];return x.c.concat(dl?[f?f.st:"No school day",f?f.t:""]:[r.P,r.L,r.A,r.pct===null?"-":r.pct+"%"])});
+  return {title:title+" · "+per+" · "+plabel(per,ref),head:fh.concat(dl?["Status","Time"]:["Present","Late","Absent","%"]),rows}}
+function repHTML(rep){RP=rep;
+  return `<div class="card"><h2>${esc(rep.title)}</h2><div class="np"><button class="btn sm" data-a="prt">Print</button> <button class="btn sm alt" data-a="dl">Download Excel (CSV)</button></div><div class="wrap" style="margin-top:10px"><table><thead><tr>${rep.head.map(h=>"<th>"+esc(h)+"</th>").join("")}</tr></thead><tbody>${rep.rows.map(r=>"<tr>"+r.map(c=>"<td>"+esc(c)+"</td>").join("")+"</tr>").join("")||'<tr><td class="sub" colspan="9">No school day in this period.</td></tr>'}</tbody></table></div></div>`}
+
+/* notices: system notices (arrival, late, absent, marks) are private to the class teacher, the student and the parent. */
+const vis=n=>{if(n.i!=S.i)return 0;const t=n.to;
+  if(S.r=="admin")return !n.sys||t.includes("admin");
+  if(S.r=="teacher"){const m=tcur();return t.includes("all")||t.includes("teachers")||n.fid==S.id||!!(m&&t.includes("ct:"+m.cls))}
+  const s=me();return t.includes("all")||t.includes("allst")||t.includes("cls:"+s.cls)||t.includes((S.r=="student"?"s:":"p:")+s.k)};
+const aud=()=>(S.r=="admin"?[["all","Everyone (teachers, students, parents)"],["teachers","All teachers"],["allst","All students and parents"]]:[]).concat(cls().map(c=>["cls:"+c,"Class "+c+" (students and parents)"]));
+V.admin_notices=V.teacher_notices=V.student_notices=V.parent_notices=()=>
+ (S.r=="admin"||S.r=="teacher"?`<div class="card"><h2>Send a notice</h2><label>Send to</label><select id="nA">${aud().map(a=>`<option value="${esc(a[0])}">${esc(a[1])}</option>`).join("")}</select><label>Message</label><input id="nM" placeholder="Type your notice"><button class="btn" data-a="sendN">Send notice</button><div class="msg" id="nm"></div></div>`:"")+
+ `<div class="card"><h2>Notices</h2>${D.nt.filter(vis).map(n=>`<div class="row"><span>${esc(n.m)}<br><span class="sub">From ${esc(n.from)} · ${esc(n.t)}</span></span>${S.r=="admin"?`<button class="btn sm del np" data-a="delN" data-id="${esc(n.id)}">Delete</button>`:""}</div>`).join("")||'<p class="sub">No notices yet.</p>'}</div>`;
+
+/* student progress: 6 subjects x 4 exams */
+function stuProg(s){
+  return `<div class="card"><h2>${esc(s.name)} · ${esc(s.reg)} <span class="sub">Class ${esc(s.cls)}</span></h2><p>Attendance this month: ${tag(pct(s),75)}</p>
+  <div class="wrap"><table><thead><tr><th>Subject</th>${EX.map(e=>"<th>"+e+"</th>").join("")}</tr></thead><tbody>${SUBJ.map(j=>`<tr><td>${j}</td>${EX.map(e=>{const x=D.mk.find(m=>m.k==s.k&&m.ex==e&&m.sub==j);return "<td>"+(x?x.sc:"-")+"</td>"}).join("")}</tr>`).join("")}
+  <tr><td><b>Average</b></td>${EX.map(e=>`<td><b>${exAvg(s,e)??"-"}</b></td>`).join("")}</tr></tbody></table></div><button class="btn sm np" data-a="prt" style="margin-top:10px">Print report card</button></div>`}
+V.student_prog=V.parent_prog=()=>stuProg(me());
+function summary(s,own){const e=(D.att[td()]||{})[s.k],st=stat(e,td());
+  return `<div class="card"><h2>${esc(s.name)} · ${esc(s.reg)}</h2>${own?idCard(s):""}<p>Class ${esc(s.cls)}<br>Attendance this month: ${tag(pct(s),75)}<br>Today: <span class="tag ${st=="Present"?"good":st=="Absent"?"low":"mid"}">${st}</span>${e&&e.p?" arrived "+e.t:""}</p></div>`}
+V.student_home=()=>{const s=me();return summary(s,1)+`<div class="card"><h2>Fingerprint attendance</h2><p class="sub">Uses your phone or laptop fingerprint sensor.</p>${s.cred?'<button class="btn" data-a="fpV">Verify fingerprint and mark present</button>':'<button class="btn" data-a="fpR">Register my fingerprint</button>'}<div class="msg" id="fpm"></div></div>`};
+V.parent_home=()=>{const kids=D.st.filter(s=>s.i==S.i&&s.pphone==S.id);
+  return (kids.length>1?`<div class="card"><label>Child</label><select data-c="kid">${kids.map(k=>`<option value="${esc(k.k)}" ${k.k==S.k?"selected":""}>${esc(k.name)}</option>`).join("")}</select></div>`:"")+summary(me(),0)};
+V.student_att=V.parent_att=()=>{const s=me(),per=S.per||"daily",ref=S.pd||td(),r=sS(s,per,ref);
+  const rep={title:"Attendance of "+s.name+" · "+per+" · "+plabel(per,ref),head:["Date","Status","Time"],rows:r.rows.map(x=>[x.d,x.st,x.t]).concat(r.rows.length>1?[["Total","Present "+r.P+", Late "+r.L+", Absent "+r.A,r.pct===null?"-":r.pct+"%"]]:[])};
+  return `<div class="card"><h2>My attendance</h2>${perBar()}</div>`+repHTML(rep)};
+V.student_work=V.parent_work=()=>{const s=me();
+  return `<div class="card"><h2>Assignments for class ${esc(s.cls)}</h2>${D.as.filter(a=>a.i==S.i&&a.cls==s.cls).sort((a,b)=>a.due<b.due?1:-1).map(a=>`<div class="row"><span><b>${esc(a.sub)}</b>: ${esc(a.title)}<br><span class="sub">${esc(a.note||"")} · given by ${esc(a.from)}</span></span><span class="tag ${a.due<td()?"low":"mid"}">Due ${esc(a.due)}</span></div>`).join("")||'<p class="sub">No assignments yet.</p>'}</div>`};
+
+/* admin */
+LIST.admin_tea=()=>{const q=S.q||"",c=S.fc||"";
+  return D.teachers.filter(t=>t.i==S.i&&(!c||t.cls==c)&&match(t,q)).map(t=>{const m=sT(t,"monthly",td()),e=(D.ta[td()]||{})[t.i+":"+t.id],st=stat(e,td());
+   return `<div class="card"><h2>${esc(t.id)} · ${esc(t.name)}</h2><p class="sub">Class teacher of ${esc(t.cls)} · Subject: ${esc(t.subj||"-")}</p>
+   <p>Today: <span class="tag ${st=="Present"?"good":st=="Late"?"mid":st=="Absent"?"low":"mid"}">${st}</span>${e&&e.p?" at "+e.t:""} · This month: ${tag(m.pct,75)}</p>
+   <div class="mini"><button class="btn sm alt" data-a="edTe" data-id="${esc(t.id)}">Edit</button><button class="btn sm del" data-a="delTe" data-id="${esc(t.id)}">Delete</button></div></div>`}).join("")||'<div class="card"><p class="sub">No teachers found.</p></div>'};
+V.admin_tea=()=>{const e=S.ed?D.teachers.find(t=>t.i==S.i&&t.id==S.ed):null;
+  return `<div class="card"><h2>${e?"Update teacher "+esc(e.id):"Add teacher"}</h2><p class="sub">${e?"Leave the password empty to keep the old one.":"A unique Teacher ID is assigned automatically. You choose the password."}</p>
+  <div class="mini"><input id="tN" placeholder="Teacher name" value="${e?esc(e.name):""}"><input id="tC" placeholder="Class teacher of, e.g. 10-A" value="${e?esc(e.cls):""}"><select id="tS">${opts(SUBJ,e&&e.subj)}</select><input id="tP" type="text" placeholder="${e?"New password (optional)":"Password"}"></div>
+  <button class="btn" data-a="saveTe">${e?"Update":"Create teacher"}</button>${e?' <button class="btn alt" data-a="cancel">Cancel</button>':""}<div class="msg" id="tm"></div></div>
+  <div class="card"><h2>Find a teacher</h2>${searchBar(1)}</div><div id="lst">${LIST.admin_tea()}</div>`};
+function clsCard(c){const all=mine().filter(s=>s.cls==c),at=mean(all.map(pct));
+  return `<div class="card"><h2>Class ${esc(c)} <span class="sub">${all.length} students</span></h2><div class="row"><span style="min-width:150px">Attendance (this month)</span>${meter(at)}<b>${at??"-"}</b></div>
+  ${EX.map(e=>{const v=mean(all.map(s=>exAvg(s,e)));return `<div class="row"><span style="min-width:150px">${e}</span>${meter(v)}<b>${v??"-"}</b></div>`}).join("")}</div>`}
+LIST.admin_prog=()=>{const c=S.fc||"",q=(S.q||"").trim();
+  if(q)return mine().filter(s=>(!c||s.cls==c)&&match(s,q)).slice(0,15).map(stuProg).join("")||'<div class="card"><p class="sub">No student found.</p></div>';
+  return (c?[c]:cls()).map(clsCard).join("")||'<div class="card"><p class="sub">No classes yet.</p></div>'};
+V.admin_prog=()=>`<div class="card"><h2>Progress</h2><p class="sub">You see class totals for all four exams. Type a student's name to see that one student's progress.</p>${searchBar(1)}</div><div id="lst">${LIST.admin_prog()}</div>`;
+V.admin_att=()=>{const per=S.per||"daily",ref=S.pd||td();
+  return `<div class="card"><h2>Teacher attendance</h2><p class="sub">A teacher who has not marked attendance by ${START} is absent. You are notified when a teacher marks present.</p>${perBar()}</div>`+
+   repHTML(peopleRep("Teacher attendance",["ID","Name","Class"],D.teachers.filter(t=>t.i==S.i).map(t=>({c:[t.id,t.name,t.cls],o:t})),sT,per,ref))};
+V.admin_adm=()=>`<div class="card"><h2>Add admin to ${esc(inm(S.i))}</h2><div class="mini"><input id="xN" placeholder="Name"><input id="xU" placeholder="Username"><input id="xP" type="text" placeholder="Password"><button class="btn" data-a="addAd">Add</button></div><div class="msg" id="xm"></div></div>
+ <div class="card"><h2>Admins of ${esc(inm(S.i))}</h2>${D.admins.filter(a=>a.i==S.i).map(a=>`<div class="row"><span>${esc(a.name)} ${a.main?'<span class="tag good">Main admin</span>':""}</span><span class="sub">${esc(a.u)}</span></div>`).join("")}</div>`;
+V.admin_inst=()=>`<div class="card"><h2>Add an institution</h2><p class="sub">Only the main admin can add schools or colleges. Each has its own admin and separate data.</p>
+ <div class="mini"><input id="iN" placeholder="Institution name"><input id="iA" placeholder="Admin name"><input id="iU" placeholder="Admin username"><input id="iP" type="text" placeholder="Admin password"><button class="btn" data-a="addInst">Add</button></div><div class="msg" id="im"></div></div>
+ <div class="card"><h2>Institutions</h2>${D.insts.map(x=>`<div class="row"><span><b>${esc(x.name)}</b><br><span class="sub">${D.st.filter(s=>s.i==x.id).length} students · ${D.teachers.filter(t=>t.i==x.id).length} teachers · ${D.admins.filter(a=>a.i==x.id).length} admins</span></span><button class="btn sm alt" data-a="renInst" data-id="${x.id}">Rename</button></div>`).join("")}</div>`;
+
+/* teacher */
+LIST.teacher_att=()=>{const q=S.q||"",rec=D.att[S.date]||{};
+  return mine().filter(s=>s.cls==S.cls&&match(s,q)).map((s,i)=>`<div class="row"><span>${i+1}. ${esc(s.name)} <span class="sub">${esc(s.reg)}</span>${rec[s.k]&&rec[s.k].p?' <small class="sub">('+(rec[s.k].t||"")+(rec[s.k].l?", LATE":"")+')</small>':""}</span><button class="tog ${cur[s.k]?"p":"a"}" data-a="tog" data-k="${esc(s.k)}">${cur[s.k]?"Present":"Absent"}</button></div>`).join("")||'<p class="sub">No students found.</p>'};
+V.teacher_att=()=>{const t=tcur(),c=cls().includes(S.cls)?S.cls:t.cls;S.cls=c;const d=S.date||(S.date=td()),rec=D.att[d]||{},mt=(D.ta[td()]||{})[S.i+":"+S.id];
+  cur={};mine().filter(s=>s.cls==c).forEach(s=>cur[s.k]=rec[s.k]&&rec[s.k].p?1:0);
+  return `<div class="card"><h2>My attendance</h2>${mt?`<p>You are marked <b>${mt.l?"late":"present"}</b> today at ${mt.t}. The admin has been notified.</p>`:`<p class="sub">School time ${START} to ${END}. If you do not mark by ${START}, you are absent.</p><button class="btn" data-a="tMark">Mark my attendance</button>`}<div class="msg" id="tmm"></div></div>
+  <div class="card"><h2>Mark student attendance</h2><p class="sub">Not marked by ${START} = absent. Marked later = present but shown as late.</p><div class="bar"><div><label>Class</label><select id="tc" data-c="rAtt">${opts(cls(),c)}</select></div><div><label>Date</label><input id="tdt" type="date" value="${d}" data-c="rAtt"></div></div>
+  <label>Search student</label>${searchBar(0)}<div id="lst" style="margin-top:8px">${LIST.teacher_att()}</div>
+  <div class="row"><span id="msum" class="sub"></span><span><button class="btn alt" data-a="allP">All present</button> <button class="btn" data-a="saveAtt">Save attendance</button></span></div><div class="msg" id="am"></div></div>
+  <div class="card"><h2>Scan student QR</h2><div class="mini"><button class="btn" data-a="camOn">Start camera</button><button class="btn alt" data-a="camOff">Stop camera</button></div><div id="cam"></div>
+  <label>Or type / use a USB scanner</label><div class="mini"><input id="sc" placeholder="Registration no."><button class="btn" data-a="tScan">Mark present</button></div><div class="msg" id="scm"></div></div>`};
+V.teacher_rep=()=>{const t=tcur(),per=S.per||"daily",ref=S.pd||td();
+  return `<div class="card"><h2>Class ${esc(t.cls)} attendance</h2>${perBar()}</div>`+repHTML(peopleRep("Class "+t.cls+" attendance",["Reg. no.","Name"],mine().filter(s=>s.cls==t.cls).map(s=>({c:[s.reg,s.name],o:s})),sS,per,ref))};
+LIST.teacher_stu=()=>{const t=tcur(),q=S.q||"";
+  return mine().filter(s=>s.cls==t.cls&&match(s,q)).map(s=>`<div class="row"><span>${esc(s.reg)} · ${esc(s.name)} <span class="sub">${s.pphone?"parent "+esc(s.pphone):""}</span> <span class="tag ${s.joined?"good":"mid"}">${s.joined?"Joined":"Not joined"}</span></span><span class="mini"><button class="btn sm alt" data-a="card" data-k="${esc(s.k)}">ID card</button><button class="btn sm alt" data-a="edSt" data-k="${esc(s.k)}">Edit</button><button class="btn sm del" data-a="delSt" data-k="${esc(s.k)}">Delete</button></span></div>`).join("")||'<p class="sub">No students found.</p>'};
+V.teacher_stu=()=>{const t=tcur(),e=S.ed?stuK(S.ed):null;
+  return `<div class="card"><h2>${e?"Update student":"Add student to class "+esc(t.cls)}</h2><p class="sub">${e?"Change the details and press Update.":"Use the registration number issued by the school. The student then joins with it."}</p>
+  <div class="mini"><input id="aR" placeholder="Registration no." value="${e?esc(e.reg):""}" ${e?"disabled":""}><input id="aN" placeholder="Student name" value="${e?esc(e.name):""}"></div>
+  <div class="mini" style="margin-top:8px"><input id="aPn" placeholder="Parent name (optional)" value="${e?esc(e.pname):""}"><input id="aPh" placeholder="Parent phone (optional)" value="${e?esc(e.pphone):""}"></div>
+  <button class="btn" data-a="saveSt">${e?"Update":"Add student"}</button>${e?' <button class="btn alt" data-a="cancel">Cancel</button>':""}<div class="msg" id="am"></div></div>
+  <div class="card"><h2>Students of ${esc(t.cls)}</h2>${searchBar(0)}<div id="lst" style="margin-top:8px">${LIST.teacher_stu()}</div></div><div id="cardBox"></div>`};
+V.teacher_marks=()=>{const t=tcur(),c=cls().includes(S.mc)?S.mc:t.cls,ex=EX.includes(S.mx)?S.mx:EX[0],j=SUBJ.includes(S.mj)?S.mj:(t.subj||SUBJ[0]);S.mc=c;S.mx=ex;S.mj=j;
+  return `<div class="card"><h2>Enter exam marks</h2><p class="sub">Four exams a year, six subjects. Marks are out of 100.</p><div class="bar"><div><label>Class</label><select id="mc" data-c="mSel">${opts(cls(),c)}</select></div><div><label>Exam</label><select id="mx" data-c="mSel">${opts(EX,ex)}</select></div><div><label>Subject</label><select id="mj" data-c="mSel">${opts(SUBJ,j)}</select></div></div>
+  <div style="margin-top:10px">${mine().filter(s=>s.cls==c).map(s=>{const x=D.mk.find(m=>m.k==s.k&&m.ex==ex&&m.sub==j);return `<div class="row"><span>${esc(s.name)} <span class="sub">${esc(s.reg)}</span></span><input type="number" min="0" max="100" style="width:110px" data-mk="${esc(s.k)}" value="${x?x.sc:""}" placeholder="0-100"></div>`}).join("")||'<p class="sub">No students in this class.</p>'}</div>
+  <button class="btn" data-a="saveMk">Save marks</button><div class="msg" id="mm"></div></div>`};
+LIST.teacher_prog=()=>{const t=tcur(),q=S.q||"";return mine().filter(s=>s.cls==t.cls&&match(s,q)).map(stuProg).join("")||'<div class="card"><p class="sub">No students found.</p></div>'};
+V.teacher_prog=()=>`<div class="card"><h2>Progress of class ${esc(tcur().cls)}</h2><p class="sub">Every student's attendance and all four exams. Search to find one student.</p>${searchBar(0)}</div><div id="lst">${LIST.teacher_prog()}</div>`;
+V.teacher_work=()=>{const t=tcur();
+  return `<div class="card"><h2>Give an assignment</h2><div class="mini"><select id="wC">${opts(cls(),t.cls)}</select><select id="wS">${opts(SUBJ,t.subj)}</select><input id="wD" type="date"></div>
+  <div class="mini" style="margin-top:8px"><input id="wT" placeholder="Title"><input id="wN" placeholder="Details (optional)"></div><button class="btn" data-a="postAs">Post and notify students</button><div class="msg" id="wm"></div></div>
+  <div class="card"><h2>My assignments</h2>${D.as.filter(a=>a.i==S.i&&a.fid==S.id).map(a=>`<div class="row"><span><b>${esc(a.sub)}</b> · ${esc(a.cls)}: ${esc(a.title)} <span class="sub">due ${esc(a.due)}</span></span><button class="btn sm del" data-a="delAs" data-id="${a.id}">Delete</button></div>`).join("")||'<p class="sub">None yet.</p>'}</div>`};
+
+function render(){camOff();if(!tabs().some(t=>t[0]==S.tab))S.tab=tabs()[0][0];
+  $("nav").innerHTML=tabs().map(t=>`<button data-a="tab" data-t="${t[0]}" class="${S.tab==t[0]?"on":""}">${t[1]}</button>`).join("");
+  $("who").textContent=S.name+" · "+inm(S.i)+" ("+S.r+")";
+  const f=V[S.r+"_"+S.tab];$("view").innerHTML=f?f():"";drawCodes();msum();
+  try{localStorage.setItem("sms_sess",JSON.stringify(S))}catch(e){}}
+function msum(){const e=$("msum");if(!e)return;const k=Object.keys(cur),p=k.filter(i=>cur[i]).length;e.textContent=p+" present, "+(k.length-p)+" absent"}
+function refreshList(){S.q=$("q")?$("q").value:"";S.fc=$("fc")?$("fc").value:"";const f=LIST[S.r+"_"+S.tab];if(f&&$("lst"))$("lst").innerHTML=f()}
+
+/* ============ login, setup, join ============ */
+const instSel=()=>`<label>Institution</label><select id="li" data-c="setLI">${D.insts.map(x=>`<option value="${x.id}" ${x.id==LI?"selected":""}>${esc(x.name)}</option>`).join("")}</select>`;
+function auth(){const e=$("auth");if(!D.insts.some(x=>x.id==LI))LI=(D.insts[0]||{}).id;
+  const net=NET?'<div class="msg err">Cannot reach the server. Run <b>node server.js</b> and open the page from its address (for example http://localhost:3000).</div>':"";
+  if(AM=="setup")e.innerHTML=`<h2>Set up the Student Management System</h2>${net}<p class="sub">You are the main admin. Add your school or college name, then create your account. You can add more institutions later.</p><label>Institution name</label><input id="in"><label>Your name</label><input id="n"><label>Username</label><input id="u"><label>Password</label><input id="p" type="password"><button class="btn" data-a="mkAdmin">Create</button><div class="msg err" id="lm"></div>`;
+  else if(AM=="login"){const lab={admin:"Username",teacher:"Teacher ID",student:"Registration no.",parent:"Parent phone number"}[LR];
+    e.innerHTML=`<h2>Student Management System</h2>${net}${instSel()}<label>I am a</label><select id="role" data-c="setLR">${[["admin","Admin"],["teacher","Teacher"],["student","Student"],["parent","Parent"]].map(r=>`<option value="${r[0]}" ${r[0]==LR?"selected":""}>${r[1]}</option>`).join("")}</select>
+    ${LR=="parent"?(OTP&&OTP.mode=="parent"?`${otpBox()}<label>Enter OTP</label><input id="po" inputmode="numeric"><button class="btn" data-a="pVerify">Verify and log in</button>`:`<label>${lab}</label><input id="pp" inputmode="tel" placeholder="Phone linked to your child"><button class="btn" data-a="pSend">Send OTP</button>`)
+    :`<label>${lab}</label><input id="u"><label>Password</label><input id="p" type="password"><button class="btn" data-a="login">Log in</button>`}
+    ${LR=="student"?'<button class="btn alt" data-a="goJoin">New student? Join</button>':""}<div class="msg err" id="lm"></div>`}
+  else e.innerHTML=`<h2>Join as a student</h2>${instSel()}${OTP&&OTP.mode=="join"?`<p class="sub">Enter the OTP sent to the parent's phone.</p>${otpBox()}<label>OTP</label><input id="jo" inputmode="numeric"><label>Create your password</label><input id="jp" type="password"><button class="btn" data-a="join2">Verify and join</button>`
+   :`<label>Registration no. (given by the school)</label><input id="jr"><label>Parent name</label><input id="jn"><label>Parent phone</label><input id="jh" inputmode="tel"><button class="btn" data-a="join1">Send OTP</button>`}
+   <button class="btn alt" data-a="goLogin">Back to login</button><div class="msg err" id="lm"></div>`}
+function enter(){$("auth").classList.add("hide");$("app").classList.remove("hide");render()}
+function valid(s){if(!s||!s.r)return false;
+  if(s.r=="admin")return D.admins.some(a=>a.i==s.i&&a.u==s.id);
+  if(s.r=="teacher")return D.teachers.some(t=>t.i==s.i&&t.id==s.id);
+  if(s.r=="student")return !!stuK(s.k);
+  return !!stuK(s.k)&&D.st.some(x=>x.i==s.i&&x.pphone==s.id)}
+
+const A={
+ mkAdmin(){const inn=$("in").value.trim(),n=$("n").value.trim(),u=$("u").value.trim(),p=$("p").value;
+  if(D.admins.length){say("lm","Setup is already done. Log in.",0);AM="login";auth();return}
+  if(!inn||!n||!u||p.length<4){say("lm","Enter the institution name, your name, a username and a password of 4+ characters.",0);return}
+  const id="I"+Date.now().toString(36);D.insts.push({id,name:inn});D.admins.push({i:id,name:n,u,p:H(p),main:1});save();LI=id;localStorage.setItem("sms_li",id);AM="login";auth();say("lm","Created. Log in as Admin.",1)},
+ setLI(b){LI=b.value;OTP=null;localStorage.setItem("sms_li",LI)},
+ setLR(b){LR=b.value;OTP=null;auth()},
+ goJoin(){AM="join";OTP=null;auth()},goLogin(){AM="login";OTP=null;auth()},
+ async join1(){await pull();const r=$("jr").value.trim(),n=$("jn").value.trim(),h=ph($("jh").value),s=D.st.find(x=>x.i==LI&&x.reg.toUpperCase()==r.toUpperCase());
+  if(!s){say("lm","This registration number is not registered in this institution. Ask your class teacher.",0);return}
+  if(s.joined){say("lm","This student has already joined. Please log in.",0);return}
+  if(!n||h.length<10){say("lm","Enter the parent's name and a 10-digit phone number.",0);return}
+  sendOtp(h,{mode:"join",k:s.k,pname:n});auth()},
+ join2(){if(!otpOk($("jo").value)){say("lm","Wrong or expired OTP.",0);return}
+  const pw=$("jp").value;if(pw.length<4){say("lm","Password needs 4+ characters.",0);return}
+  const s=stuK(OTP.k);s.joined=1;s.p=H(pw);s.pname=OTP.pname;s.pphone=OTP.phone;save();OTP=null;LR="student";
+  $("auth").innerHTML=`<h2>Welcome, ${esc(s.name)}</h2><p>Your account is ready. Log in with your registration number <b>${esc(s.reg)}</b> and your password. Your parent can log in with their phone number and an OTP.</p><button class="btn" data-a="goLogin">Go to login</button>`},
+ async pSend(){await pull();const h=ph($("pp").value);if(h.length<10){say("lm","Enter a 10-digit phone number.",0);return}
+  if(!D.st.some(s=>s.i==LI&&s.pphone==h)){say("lm","No student is linked to this number. The student must join first, or the class teacher can add the parent phone.",0);return}
+  sendOtp(h,{mode:"parent"});auth()},
+ pVerify(){if(!otpOk($("po").value)){say("lm","Wrong or expired OTP.",0);return}
+  const kids=D.st.filter(s=>s.i==LI&&s.pphone==OTP.phone);S={r:"parent",id:OTP.phone,i:LI,k:kids[0].k,name:kids[0].pname||"Parent",tab:"home"};OTP=null;enter()},
+ async login(){await pull(true);if(NET){say("lm","Cannot reach the server. Run 'node server.js' and open the page from its address.",0);return}
+  const u=$("u").value.trim(),p=H($("p").value);let ok=null,err="";
+  if(LR=="admin"){const a=D.admins.find(x=>x.i==LI&&x.u==u);if(!a)err="No admin with this username in "+inm(LI)+".";else if(a.p!=p)err="Wrong password.";else ok={id:a.u,name:a.name,main:a.main}}
+  else if(LR=="teacher"){const t=D.teachers.find(x=>x.i==LI&&x.id.toLowerCase()==u.toLowerCase());if(!t)err="No teacher with Teacher ID '"+u+"' in "+inm(LI)+". Check the institution and the ID.";else if(t.p!=p)err="Wrong password. Ask your admin to reset it.";else ok={id:t.id,name:t.name}}
+  else{const s=D.st.find(x=>x.i==LI&&x.reg.toUpperCase()==u.toUpperCase());if(!s)err="This registration number is not registered in "+inm(LI)+".";else if(!s.joined)err="This student has not joined yet. Use 'New student? Join'.";else if(s.p!=p)err="Wrong password.";else ok={id:s.reg,name:s.name,k:s.k}}
+  if(!ok){say("lm",err,0);return}
+  S={r:LR,i:LI,tab:TABS[LR][0][0],id:ok.id,name:ok.name,main:ok.main,k:ok.k};enter()},
+ logout(){camOff();S={};OTP=null;try{localStorage.removeItem("sms_sess")}catch(e){}AM=D.admins.length?"login":"setup";$("app").classList.add("hide");$("auth").classList.remove("hide");auth()},
+ async refresh(){await pull(true);if(!valid(S)){A.logout();return}render()},
+ tab(b){S.tab=b.dataset.t;S.q="";S.ed=null;S.fc="";render()},
+ prt(){window.print()},cancel(){S.ed=null;render()},
+ kid(b){S.k=b.value;render()},
+ rAtt(){S.cls=$("tc").value;S.date=$("tdt").value;S.q="";render()},
+ setPer(){S.per=$("per").value;S.pd=$("pdt").value||td();render()},
+ mSel(){S.mc=$("mc").value;S.mx=$("mx").value;S.mj=$("mj").value;render()},
+ tog(b){const i=b.dataset.k;cur[i]=cur[i]?0:1;b.textContent=cur[i]?"Present":"Absent";b.className="tog "+(cur[i]?"p":"a");msum()},
+ allP(){Object.keys(cur).forEach(i=>cur[i]=1);$("lst").innerHTML=LIST.teacher_att();msum()},
+ saveAtt(){const d=S.date;if(!d){say("am","Pick a date first.",0);return}D.att[d]=D.att[d]||{};const t=hm();
+  Object.keys(cur).forEach(k=>{const o=D.att[d][k],s=stuK(k),was=o&&o.p;
+   if(cur[k]){if(was)return;const l=d==td()&&t>START?1:0;D.att[d][k]={p:1,t:d==td()?t:"",m:"manual",b:S.id,l};
+    if(d==td())notify(["s:"+k,"p:"+k,"ct:"+s.cls],l?s.name+" arrived late at "+t:s.name+" reached school at "+t)}
+   else if(was||!o){D.att[d][k]={p:0,t:"",m:"manual",b:S.id,l:0};notify(["s:"+k,"p:"+k],s.name+" was absent on "+d)}});
+  save();say("am","Attendance saved for "+d+".",1)},
+ tMark(){const t=hm();if(t>=END){say("tmm","School has dispersed ("+END+"). Attendance cannot be marked now.",0);return}
+  const tk=S.i+":"+S.id,l=t>START?1:0;D.ta[td()]=D.ta[td()]||{};D.ta[td()][tk]={p:1,t,l};
+  notify(["admin"],S.name+" ("+S.id+") marked present at "+t+(l?" (late)":""));render()},
+ camOn,camOff,
+ tScan(){scanReg($("sc").value);$("sc").value=""},
+ saveSt(){if(S.r!="teacher")return;const T=tcur(),n=$("aN").value.trim(),pn=$("aPn").value.trim(),pp=ph($("aPh").value);
+  if(!n){say("am","Enter the student's name.",0);return}
+  if(pp&&pp.length<10){say("am","Parent phone must have 10 digits.",0);return}
+  if(S.ed){const s=stuK(S.ed);if(s.cls!=T.cls)return;Object.assign(s,{name:n,pname:pn,pphone:pp});S.ed=null;save();render();return}
+  const r=$("aR").value.trim();if(!r){say("am","Enter the registration number.",0);return}
+  if(mine().some(s=>s.reg.toUpperCase()==r.toUpperCase())){say("am","That registration number already exists.",0);return}
+  D.st.push({i:S.i,k:S.i+":"+r,reg:r,name:n,cls:T.cls,joined:0,pname:pn,pphone:pp});save();render();say("am",n+" added to class "+T.cls+".",1)},
+ edSt(b){S.ed=b.dataset.k;render();scrollTo(0,0)},
+ delSt(b){const s=stuK(b.dataset.k);if(!s||s.cls!=tcur().cls||!confirm("Delete "+s.name+" and all their records?"))return;
+  D.st=D.st.filter(x=>x.k!=s.k);D.mk=D.mk.filter(x=>x.k!=s.k);for(const d in D.att)delete D.att[d][s.k];save();render()},
+ card(b){$("cardBox").innerHTML=`<div class="card" style="text-align:center">${idCard(stuK(b.dataset.k))}<br><button class="btn np" data-a="prt">Print card</button></div>`;drawCodes()},
+ saveTe(){const n=$("tN").value.trim(),c=$("tC").value.trim().toUpperCase(),j=$("tS").value,p=$("tP").value;
+  if(!n||!c){say("tm","Enter the name and class.",0);return}
+  if(S.ed){const t=D.teachers.find(x=>x.i==S.i&&x.id==S.ed);t.name=n;t.cls=c;t.subj=j;if(p){if(p.length<4){say("tm","Password needs 4+ characters.",0);return}t.p=H(p)}S.ed=null;save();render();return}
+  if(p.length<4){say("tm","Set a password of 4+ characters.",0);return}
+  const mx=D.teachers.filter(t=>t.i==S.i).reduce((m,t)=>Math.max(m,parseInt(t.id.slice(1))||0),0),id="T"+String(mx+1).padStart(3,"0");
+  D.teachers.push({i:S.i,id,name:n,cls:c,subj:j,p:H(p)});save();render();
+  say("tm","Created. Institution: "+inm(S.i)+" · Teacher ID: "+id+" · Password: "+p,1)},
+ edTe(b){S.ed=b.dataset.id;render();scrollTo(0,0)},
+ delTe(b){if(!confirm("Delete teacher "+b.dataset.id+"?"))return;D.teachers=D.teachers.filter(t=>!(t.i==S.i&&t.id==b.dataset.id));save();render()},
+ addAd(){const n=$("xN").value.trim(),u=$("xU").value.trim(),p=$("xP").value;if(!n||!u||p.length<4){say("xm","Enter a name, username and a password of 4+ characters.",0);return}
+  if(D.admins.some(a=>a.i==S.i&&a.u==u)){say("xm","Username already taken.",0);return}D.admins.push({i:S.i,name:n,u,p:H(p)});save();render()},
+ addInst(){const n=$("iN").value.trim(),an=$("iA").value.trim(),u=$("iU").value.trim(),p=$("iP").value;
+  if(!n||!an||!u||p.length<4){say("im","Fill every field. Password needs 4+ characters.",0);return}
+  const id="I"+Date.now().toString(36);D.insts.push({id,name:n});D.admins.push({i:id,name:an,u,p:H(p)});save();render();say("im",n+" added. Its admin logs in by choosing this institution, then Admin, username "+u+".",1)},
+ renInst(b){const x=D.insts.find(i=>i.id==b.dataset.id),n=prompt("New name for the institution:",x.name);if(n&&n.trim()){x.name=n.trim();save();render()}},
+ saveMk(){const ex=S.mx,j=S.mj;let n=0;
+  for(const el of document.querySelectorAll("[data-mk]")){const v=el.value;if(v==="")continue;if(+v<0||+v>100){say("mm","Marks must be from 0 to 100.",0);return}}
+  document.querySelectorAll("[data-mk]").forEach(el=>{if(el.value==="")return;const k=el.dataset.mk,v=+el.value,x=D.mk.find(m=>m.k==k&&m.ex==ex&&m.sub==j);
+   if(x&&x.sc==v)return;if(x)x.sc=v;else D.mk.push({k,ex,sub:j,sc:v});const s=stuK(k);notify(["s:"+k,"p:"+k],ex+" "+j+": "+s.name+" scored "+v);n++});
+  save();say("mm",n+" mark(s) saved.",1)},
+ postAs(){const c=$("wC").value,j=$("wS").value,due=$("wD").value,title=$("wT").value.trim(),note=$("wN").value.trim();
+  if(!title||!due){say("wm","Enter a title and a due date.",0);return}
+  D.as.push({id:Date.now()+"",i:S.i,cls:c,sub:j,title,due,note,from:S.name,fid:S.id});
+  notify(["cls:"+c],"New "+j+" assignment: "+title+" (due "+due+")",{from:S.name+" (Teacher)",sys:1});render();say("wm","Posted. Students and parents of "+c+" were notified.",1)},
+ delAs(b){D.as=D.as.filter(a=>a.id!=b.dataset.id);save();render()},
+ sendN(){const m=$("nM").value.trim();if(!m){say("nm","Type a message first.",0);return}
+  notify([$("nA").value],m,{from:S.name+(S.r=="admin"?" (Admin)":" (Teacher)")});render();say("nm","Notice sent.",1)},
+ delN(b){if(S.r!="admin")return;D.nt=D.nt.filter(n=>n.id!=b.dataset.id);save();render()},
+ dl(){if(!RP)return;const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
+  const c=q(RP.title)+"\n"+RP.head.map(q).join(",")+"\n"+RP.rows.map(r=>r.map(q).join(",")).join("\n");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+c],{type:"text/csv"}));a.download=RP.title.replace(/[^\w]+/g,"_")+".csv";a.click()},
+ fpR:fpReg,fpV:fpVerify
+};
+const MUT=new Set(["mkAdmin","join2","saveAtt","tMark","saveSt","delSt","saveTe","delTe","addAd","addInst","renInst","saveMk","postAs","delAs","sendN","delN","fpR","fpV"]);
+document.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(!b)return;const n=b.dataset.a,f=A[n];if(!f)return;
+  if(MUT.has(n))tx(()=>f(b));else f(b)});
+document.addEventListener("change",e=>{const b=e.target.closest("[data-c]");if(b&&A[b.dataset.c])A[b.dataset.c](b);if(e.target.dataset.l)refreshList()});
+document.addEventListener("input",e=>{if(e.target.dataset.l)refreshList()});
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&AM=="login"&&LR!="parent"&&$("p")&&!$("auth").classList.contains("hide"))A.login()});
+
+/* ============ start: restore the login after a refresh, keep data in sync ============ */
+(async()=>{await pull(true);AM=D.admins.length?"login":"setup";
+  try{const s=JSON.parse(localStorage.getItem("sms_sess"));if(valid(s)){S=s;enter();return}localStorage.removeItem("sms_sess")}catch(e){}
+  auth()})();
+setInterval(async()=>{const ch=await pull();if(!ch)return;const f=document.activeElement;if(f&&/INPUT|SELECT|TEXTAREA/.test(f.tagName))return;if(qs)return;
+  if(S.r){if(!valid(S))return;if(["att","marks"].includes(S.tab))return;render()}else if(!OTP)auth()},5000);
+</script>
+</body>
+</html>
